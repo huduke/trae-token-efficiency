@@ -1,0 +1,189 @@
+{
+  "name": "trae-token-efficiency",
+  "displayName": "本地 Token 效能与 Git 统计",
+  "version": "0.4.20",
+  "publisher": "huduke",
+  "description": "在 Trae 中查看本地 Token 用量、Agent 交互和 Git 提交归因。",
+  "engines": {
+    "vscode": "^1.107.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "tokenEfficiency.refresh",
+        "title": "Token 效能: 立即刷新"
+      },
+      {
+        "command": "tokenEfficiency.showDetails",
+        "title": "Token 效能: 查看详情"
+      },
+      {
+        "command": "tokenEfficiency.configureBaseline",
+        "title": "Token 效能: 配置"
+      },
+      {
+        "command": "tokenEfficiency.configureStatusBar",
+        "title": "Token 效能: 设置状态栏显示"
+      },
+      {
+        "command": "tokenEfficiency.configureUsage",
+        "title": "Token 效能: 配置周期与模型额度"
+      },
+      {
+        "command": "tokenEfficiency.configureAgentStatistics",
+        "title": "Token 效能: 配置统计Agent"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.refresh",
+        "title": "Token 效能 · Git AI Lines: 立即刷新"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.showDetails",
+        "title": "Token 效能 · Git AI Lines: 查看详情"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.diagnose",
+        "title": "Token 效能 · Git AI Lines: 运行诊断"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.configure",
+        "title": "Token 效能 · Git AI Lines: 配置行数与提交校验"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.guardToggle",
+        "title": "Token 效能 · Git AI Lines: 开关当前工作区仓库提交校验"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.guardEnableAll",
+        "title": "Token 效能 · Git AI Lines: 开启工作区全部仓库校验"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.guardSetThreshold",
+        "title": "Token 效能 · Git AI Lines: 配置 AI 占比阈值"
+      },
+      {
+        "command": "tokenEfficiency.aiLines.guardToggleImport",
+        "title": "Token 效能 · Git AI Lines: 开关批量导入校验"
+      },
+      {
+        "command": "tokenEfficiency.configureDatabaseKey",
+        "title": "Token 效能: 设置本机数据库密钥"
+      }
+    ],
+    "configuration": {
+      "title": "Token 效能",
+      "properties": {
+        "tokenEfficiency.refreshInterval": {
+          "type": "number",
+          "default": 30,
+          "minimum": 10,
+          "description": "刷新间隔（秒）"
+        },
+        "tokenEfficiency.noteAttributionWeight": {
+          "type": "number",
+          "default": 0.05,
+          "minimum": 0,
+          "description": "输入 Token 的加权系数，默认 0.05"
+        },
+        "tokenEfficiency.inputTokenMode": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "delta"
+          ],
+          "default": "exact",
+          "description": "输入 Token 口径：exact=完整 prompt 累加（含上下文），delta=实际计费增量"
+        },
+        "tokenEfficiency.baselineInteractionsPerPerson": {
+          "type": "number",
+          "default": 0,
+          "description": "每日交互次数基准。设置为正数启用对比，0 表示未配置。",
+          "minimum": 0
+        },
+        "tokenEfficiency.baselineTokenEfficiency": {
+          "type": "number",
+          "default": 0,
+          "description": "加权 Token 效能基准。设置为正数启用对比，0 表示未配置。",
+          "minimum": 0
+        },
+        "tokenEfficiency.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "在 Trae 状态栏显示 Token 效能与Agent交互。默认显示，可手动隐藏，修改后立即生效；隐藏后仍继续统计，可通过命令打开明细。"
+        },
+        "tokenEfficiency.usageCycleStartDay": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 31,
+          "description": "每月用量周期的起始日。"
+        },
+        "tokenEfficiency.usageTraeQuota": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "description": "自定义周期 Token 额度。0 表示未配置。"
+        },
+        "tokenEfficiency.usageProviderQuotas": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "托管模型各自独立的周期Token额度。模型显示名称为键，原始Token数为值；对象列出全部需要展示的模型，各额度不可互借。"
+        },
+        "tokenEfficiency.usageProviderAliases": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "本地托管模型运行名到额度表显示名的精确映射。优先使用缓存显示名；无法直接匹配时使用别名，未匹配模型单独列出。"
+        },
+        "tokenEfficiency.excludedAgentNames": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "按精确名称排除自定义Agent，默认统计全部自定义Agent。"
+        },
+        "tokenEfficiency.aiLines.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "显示 Git AI Lines 今日 AI 提交行数 / 总提交行数状态栏。默认显示，修改立即生效；隐藏后仍统计，可通过明细页或命令查看。与 Token 效能状态栏独立控制；不显示提交校验阈值。"
+        },
+        "tokenEfficiency.aiLines.minimumAiRatio": {
+          "type": "integer",
+          "default": 80,
+          "minimum": 50,
+          "maximum": 100,
+          "scope": "resource",
+          "description": "本次暂存新增代码的最低已确认 AI 占比（%），默认 80（达到即通过），范围 50–100。支持有可靠逐行来源的部分暂存；未确认行仍计入总新增但不计入 AI，已确认 AI 占全部新增达到阈值即通过，其他未暂存文件不影响。修改后同步已托管钩子并保留开关；新仓库须手动开启。"
+        },
+        "tokenEfficiency.databasePath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "可选的本机 Trae 数据库或兼容 SQLite 快照路径。留空使用 macOS Trae CN 默认位置。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/huduke/trae-token-efficiency.git"
+  }
+}

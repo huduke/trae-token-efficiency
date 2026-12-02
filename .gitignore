@@ -1,0 +1,13 @@
+.DS_Store
+.idea/
+.vscode/
+.trae/
+.codex/
+node_modules/
+dist/
+artifacts/
+.env*
+*.log
+*.db*
+*.sqlite*
+*.vsix
